@@ -28,20 +28,33 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Descomprimir proyecto
+      - name: Localizar proyecto Android
+        shell: bash
         run: |
-          mkdir -p proyecto_extraido
-          find . -maxdepth 2 -name '*.zip' -print -quit | while read f; do
-            unzip -o "$f" -d proyecto_extraido
-          done
+          PROJECT_DIR=$(find . -type f \( -name settings.gradle.kts -o -name settings.gradle \) -not -path './.git/*' -print -quit | xargs -r dirname)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            mkdir -p proyecto_extraido
+            ZIP=$(find . -type f -name '*.zip' -print -quit)
+            if [ -z "$ZIP" ]; then
+              echo "ERROR: No se encontró el proyecto Android ni un ZIP."
+              exit 1
+            fi
+            unzip -o "$ZIP" -d proyecto_extraido
+            PROJECT_DIR=$(find proyecto_extraido -type f \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit | xargs -r dirname)
+          fi
+
+          if [ -z "$PROJECT_DIR" ] || [ ! -f "$PROJECT_DIR/app/build.gradle.kts" ]; then
+            echo "ERROR: No se encontró la carpeta app del proyecto."
+            find . -name build.gradle.kts
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Compilar APK
         run: |
-          DIR=$(find . -name settings.gradle.kts -o -name settings.gradle | head -n 1 | xargs dirname)
-          if [ -z "$DIR" ]; then
-            DIR=$(find proyecto_extraido -name build.gradle.kts | grep '/app/' | head -n 1 | xargs dirname | xargs dirname)
-          fi
-          cd "$DIR"
+          cd "$PROJECT_DIR"
           if [ -f gradlew ]; then
             chmod +x gradlew
             ./gradlew assembleDebug
@@ -54,3 +67,4 @@ jobs:
         with:
           name: KINGSUPREMO-APK
           path: '**/build/outputs/apk/debug/*.apk'
+          if-no-files-found: error
