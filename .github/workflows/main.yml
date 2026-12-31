@@ -20,7 +20,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      
       - name: Preparar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -49,6 +48,11 @@ jobs:
           fi
 
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Eliminar imágenes duplicadas
+        shell: bash
+        run: |
+          find "$PROJECT_DIR/app/src/main/res" -type f \( -name 'reference_interface.webp' -o -name 'splash_kingsupremo.webp' \) -delete
 
       - name: Compilar APK
         run: |
