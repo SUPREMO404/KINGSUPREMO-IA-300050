@@ -1,0 +1,56 @@
+
+name: Crear APK Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Android
+        uses: android-actions/setup-android@v3
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Descomprimir proyecto
+        run: |
+          mkdir -p proyecto_extraido
+          find . -maxdepth 2 -name '*.zip' -print -quit | while read f; do
+            unzip -o "$f" -d proyecto_extraido
+          done
+
+      - name: Compilar APK
+        run: |
+          DIR=$(find . -name settings.gradle.kts -o -name settings.gradle | head -n 1 | xargs dirname)
+          if [ -z "$DIR" ]; then
+            DIR=$(find proyecto_extraido -name build.gradle.kts | grep '/app/' | head -n 1 | xargs dirname | xargs dirname)
+          fi
+          cd "$DIR"
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: KINGSUPREMO-APK
+          path: '**/build/outputs/apk/debug/*.apk'
