@@ -42,17 +42,35 @@ jobs:
           fi
 
           if [ -z "$PROJECT_DIR" ] || [ ! -f "$PROJECT_DIR/app/build.gradle.kts" ]; then
-            echo "ERROR: No se encontró la carpeta app del proyecto."
-            find . -name build.gradle.kts
+            echo "ERROR: No se encontró la carpeta app."
             exit 1
           fi
 
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Eliminar imágenes duplicadas
-        shell: bash
         run: |
           find "$PROJECT_DIR/app/src/main/res" -type f \( -name 'reference_interface.webp' -o -name 'splash_kingsupremo.webp' \) -delete
+
+      - name: Configurar Java y Kotlin
+        shell: bash
+        run: |
+          FILE="$PROJECT_DIR/app/build.gradle.kts"
+          cat >> "$FILE" <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          EOF
 
       - name: Compilar APK
         run: |
